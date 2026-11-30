@@ -230,6 +230,7 @@ body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .tapfx{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid rgba(255,250,240,.9);pointer-events:none;animation:tapfx .38s ease-out forwards;z-index:25}
 .tapfx.miss{border-color:rgba(255,255,255,.35)}
 @keyframes tapfx{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+#ui #handEl.dock{pointer-events:auto;padding:6px 10px}
 .dockl{display:inline-block;font:900 10px var(--body);letter-spacing:1.2px;background:rgba(29,23,19,.82);color:var(--butter);border-radius:5px;padding:1px 7px;margin-bottom:2px}
 #rotate{position:fixed;inset:0;z-index:90;background:var(--page);color:var(--paper);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px;font-weight:800;font-size:18px}
 #rotate .ph{width:70px;height:110px;border:5px solid var(--butter);border-radius:14px;animation:rot 2s ease-in-out infinite}
@@ -1471,7 +1472,7 @@ function renderOverlay(dt){
   // hand cursor
   let hh='';if(h&&!G.filling){if(h.k==='cup')hh=cupSVG(h.cup,.9);else if(h.k==='pf')hh=pfSVG(pf);else if(h.k==='pitcher')hh=pitcherSVG(P);else if(h.k==='pastry')hh=svg(74,48,PASTRY_SVG[h.key]);}
   const hkey=hh?(h.k+'|'+(h.k==='cup'?cupKey(h.cup):h.k==='pf'?pf.state+pf.dose.toFixed(0):h.k==='pitcher'?P.amt.toFixed(2)+P.type:h.key)):'';
-  const he=$('handEl');const hk2=hkey+(touchMode?'|t':'');if(he._k!==hk2){he._k=hk2;he.innerHTML=hh&&touchMode?`<div style="text-align:center"><span class="dockl">IN HAND</span></div>`+hh:hh}he.style.display=hh?'':'none';if(touchMode){if(he._d!==1){he._d=1;he.classList.add('dock')}he.style.transform=`translate(${HAND_DOCK.x*VW}px,${VH-HAND_DOCK.b}px) translate(-50%,-100%)`}else{if(he._d!==0){he._d=0;he.classList.remove('dock')}he.style.transform=`translate(${pointer.x+14}px,${pointer.y-20}px) translate(0,-50%)`}
+  const he=$('handEl');const hk2=hkey+(touchMode?'|t':'');if(he._k!==hk2){he._k=hk2;he.innerHTML=hh&&touchMode?`<div style="text-align:center"><span class="dockl">IN HAND · DRAG ME</span></div>`+hh:hh}he.style.display=hh?'':'none';if(DRAG&&DRAG.moved){he._d=2;he.classList.remove('dock');he.style.transform=touchMode?`translate(${pointer.x}px,${pointer.y-28}px) translate(-50%,-100%) scale(1.15)`:`translate(${pointer.x+14}px,${pointer.y-20}px) translate(0,-50%)`}else if(touchMode){if(he._d!==1){he._d=1;he.classList.add('dock')}he.style.transform=`translate(${HAND_DOCK.x*VW}px,${VH-HAND_DOCK.b}px) translate(-50%,-100%)`}else{if(he._d!==0){he._d=0;he.classList.remove('dock')}he.style.transform=`translate(${pointer.x+14}px,${pointer.y-20}px) translate(0,-50%)`}
 }
 let served3=[],hintNow=null;
 function showServed(html){served3.push({html,t:0,dx:(Math.random()-.5)*60})}
@@ -1511,12 +1512,33 @@ function holdsOn(){return !!(G&&(G.grinding||G.steaming||G.pouring||G.filling))}
 function doAct(e,a,arg){const was=holdsOn();act(a,arg);if(!was&&holdsOn())holdPid=e.pointerId}
 function noteType(e){const t=e.pointerType!=='mouse';if(t!==touchMode){touchMode=t;if(t){look.x=0;look.y=0}}}
 function tapFx(p,hit){if(!touchMode)return;const d=document.createElement('div');d.className='tapfx'+(hit?'':' miss');d.style.left=p.x+'px';d.style.top=p.y+'px';$('ui').appendChild(d);setTimeout(()=>d.remove(),420)}
-$('gl').addEventListener('pointerdown',e=>{noteType(e);pointer=relPt(e);e.preventDefault();if(!glOK||!running||paused)return;ac();const hit=pick3(e.clientX,e.clientY,touchMode);tapFx(pointer,hit&&hit.act);if(hit&&hit.act){if(touchMode){hoverK=skey(hit.act,hit.arg);clearTimeout(hkTimer);hkTimer=setTimeout(()=>{if(touchMode)hoverK=null},1500)}doAct(e,hit.act,hit.arg)}});
-$('ui').addEventListener('pointerdown',e=>{noteType(e);pointer=relPt(e);const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();doAct(e,el.dataset.act,el.dataset.arg)});
+$('gl').addEventListener('pointerdown',e=>{noteType(e);pointer=relPt(e);e.preventDefault();if(!glOK||!running||paused)return;ac();const hit=pick3(e.clientX,e.clientY,touchMode);if(G.hand&&!holdsOn()&&!(hit&&hit.act&&holdTarget(hit.act))){startDrag(e,hit&&hit.act?skey(hit.act,hit.arg):null);if(hit&&hit.act)DRAG.pend={a:hit.act,arg:hit.arg};return}tapFx(pointer,hit&&hit.act);if(hit&&hit.act){if(touchMode){hoverK=skey(hit.act,hit.arg);clearTimeout(hkTimer);hkTimer=setTimeout(()=>{if(touchMode)hoverK=null},1500)}const had=!!G.hand;doAct(e,hit.act,hit.arg);if(!had&&G.hand&&!holdsOn())startDrag(e,skey(hit.act,hit.arg))}});
+$('ui').addEventListener('pointerdown',e=>{noteType(e);pointer=relPt(e);if(e.target.closest('#handEl')&&G&&G.hand&&running&&!paused){e.preventDefault();startDrag(e,null);DRAG.moved=true;return}const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();doAct(e,el.dataset.act,el.dataset.arg)});
 let hoverT=0;
-window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&touchMode&&e.movementX===0&&e.movementY===0)return;if(e.pointerType==='mouse')noteType(e);pointer=relPt(e);if(touchMode)return;const r=wrapEl.getBoundingClientRect();look.x=clamp((e.clientX-r.left)/r.width*2-1,-1,1);look.y=clamp((e.clientY-r.top)/r.height*2-1,-1,1);
+window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&touchMode&&e.movementX===0&&e.movementY===0)return;if(e.pointerType==='mouse')noteType(e);pointer=relPt(e);if(DRAG&&e.pointerId===DRAG.pid)dragMove(e);if(touchMode)return;const r=wrapEl.getBoundingClientRect();look.x=clamp((e.clientX-r.left)/r.width*2-1,-1,1);look.y=clamp((e.clientY-r.top)/r.height*2-1,-1,1);
   const now=performance.now();if(glOK&&now-hoverT>60){hoverT=now;if(e.target===$('gl')){const hit=pick3(e.clientX,e.clientY);hoverK=hit&&hit.act?skey(hit.act,hit.arg):null;$('gl').style.cursor=hit&&hit.act?'pointer':'default'}else hoverK=null}});
-function onRelease(e){if(holdPid!=null&&e.pointerId!==holdPid)return;holdPid=null;endHolds()}
+function onRelease(e){if(DRAG&&e.pointerId===DRAG.pid)endDrag(e);if(holdPid!=null&&e.pointerId!==holdPid)return;holdPid=null;endHolds()}
+/* ---- drag and drop: press an item, slide to where it goes, let go ---- */
+let DRAG=null;const DRAG_MIN=10,DWELL=280;
+function startDrag(e,src){DRAG={pid:e.pointerId,x0:e.clientX,y0:e.clientY,src,moved:false,tk:null,ta:null,targ:null,tt:0,firing:false,pt:0}}
+function holdTarget(a){const h=G&&G.hand;return !!h&&((h.k==='pitcher'&&(a==='tray'||a==='mat'))||(h.k==='cup'&&(a==='water'||a==='coldbrew')))}
+function dragMove(e){const d=DRAG;if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<DRAG_MIN)return;d.moved=true}
+  if(!G.hand){DRAG=null;return}
+  const now=performance.now();if(now-d.pt<40)return;d.pt=now;
+  const hit=glOK?pick3(e.clientX,e.clientY,touchMode):null;const k=hit&&hit.act?skey(hit.act,hit.arg):null;
+  if(k!==d.tk){if(d.firing){d.firing=false;holdPid=null;endHolds()}d.tk=k;d.ta=hit&&hit.act;d.targ=hit&&hit.arg;d.tt=now}
+  hoverK=k;clearTimeout(hkTimer)}
+function dragTick(){const d=DRAG;if(!d||!d.moved||d.firing||!d.tk||!running||paused)return;
+  if(performance.now()-d.tt>=DWELL&&holdTarget(d.ta)){act(d.ta,d.targ);if(holdsOn()){holdPid=d.pid;d.firing=true}else d.tt=1e12}}
+setInterval(dragTick,50);
+function endDrag(e){const d=DRAG;DRAG=null;if(d.firing)return;if(!d.moved){if(d.pend&&running&&!paused){tapFx(relPt(e),true);if(touchMode){hoverK=skey(d.pend.a,d.pend.arg);clearTimeout(hkTimer);hkTimer=setTimeout(()=>{if(touchMode)hoverK=null},1200)}act(d.pend.a,d.pend.arg)}else if(!d.pend)tapFx(relPt(e),false);return}
+  if(!G.hand||!running||paused)return;
+  const hit=glOK?pick3(e.clientX,e.clientY,touchMode):null;
+  if(touchMode){clearTimeout(hkTimer);hkTimer=setTimeout(()=>{if(touchMode)hoverK=null},900)}else hoverK=null;
+  if(!hit||!hit.act){tapFx(relPt(e),false);return}
+  if(holdTarget(hit.act))return toast(G.hand.k==='pitcher'?'Keep your finger on the cup to pour.':'Keep holding under the tap to fill.');
+  tapFx(relPt(e),true);act(hit.act,hit.arg)}
+window.addEventListener('blur',()=>{DRAG=null});
 window.addEventListener('pointerup',onRelease);
 window.addEventListener('pointercancel',onRelease);
 // iOS: no zoom, no long-press menus, no page bounce; unlock audio on first touch
