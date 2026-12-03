@@ -2,7 +2,9 @@
 
 A first-person café game in 3D. You run the bar yourself: grind, tamp, pull shots, steam milk, build drinks and work the register. Grow from a home kitchen window to a kiosk, a small café, a big café and a chain with branches, and hire cashiers, baristas, servers and janitors along the way.
 
-**Play:** https://mixelorg-arch.github.io/pourdecisions/
+**Play (touch and click):** https://mixelorg-arch.github.io/pourdecisions/
+
+**Play first-person (keyboard and mouse):** https://mixelorg-arch.github.io/pourdecisions/walk.html
 
 ## Playing on iPad
 
@@ -14,3 +16,12 @@ A first-person café game in 3D. You run the bar yourself: grind, tamp, pull sho
 - Progress is saved in the browser on that device.
 
 Built with [three.js](https://threejs.org/), loaded from a CDN, so the game needs an internet connection.
+
+## Playing first-person on a computer
+
+Open `walk.html` and click the café to grab the mouse.
+
+- **W A S D** walk, **mouse** looks, **Shift** runs, **Space** jumps.
+- Aim the dot and **click** to use equipment. **Hold** to grind, steam, pour and fill.
+- To move an item, press on it, look where it goes and let go.
+- **R** brew, **F** steam, **G** grind, **M** milk style (stand at the machine). **Esc** pauses.
