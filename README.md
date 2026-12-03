@@ -25,3 +25,5 @@ Open `walk.html` and click the café to grab the mouse.
 - Aim the dot and **click** to use equipment. **Hold** to grind, steam, pour and fill.
 - To move an item, press on it, look where it goes and let go.
 - **R** brew, **F** steam, **G** grind, **M** milk style (stand at the machine). **Esc** pauses.
+- What you hold sits on the crosshair as a 3D model, and snaps to the exact spot it will land when you aim at a place for it.
+- Mouse sensitivity and invert-look are in the pause menu; **[** and **]** change sensitivity while playing.

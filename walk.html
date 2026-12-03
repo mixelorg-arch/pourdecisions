@@ -257,7 +257,15 @@ body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #xh.drag{transform:scale(1.35)}
 #aimT{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);pointer-events:none;z-index:6;font:900 12px var(--body);letter-spacing:1px;color:var(--ink);background:var(--butter);border-radius:6px;padding:2px 8px;white-space:nowrap}
 #aimT[hidden]{display:none}
-#dragGhost{position:absolute;left:calc(50% + 22px);top:calc(50% - 10px);transform:translateY(-100%) scale(1.45);transform-origin:0 100%;pointer-events:none;z-index:6;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4));animation:lift .18s ease-out}
+#ui #handEl svg,#dragGhost svg{display:none}
+.sens{margin-top:14px;background:#efe2c6;border-radius:12px;padding:12px 14px;display:grid;gap:6px;font-weight:800;color:var(--ink);max-width:420px}
+.sens label b{color:var(--tomato);margin-left:6px}
+.sens input[type=range]{width:100%;height:30px;accent-color:var(--tomato);cursor:pointer}
+.sensR{display:flex;justify-content:space-between;font-size:11px;color:#6b5a45;margin-top:-6px}
+.sens .inv{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+.sens .inv input{width:18px;height:18px;accent-color:var(--tomato)}
+.sens small{color:#6b5a45;font-weight:700}
+#dragGhost{position:absolute;left:calc(50% + 16px);top:calc(50% - 14px);transform:translateY(-100%);transform-origin:0 100%;pointer-events:none;z-index:6;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4));animation:lift .18s ease-out}
 #dragGhost[hidden]{display:none}
 #dragGhost .dockl{font-size:11px}
 @keyframes lift{from{transform:translateY(-80%) scale(.9);opacity:0}}
@@ -299,7 +307,7 @@ body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   </div>
   <div id="rail"><span class="rail-empty">Order tickets show up here.</span></div>
   <div id="hint"><span class="tag">GUIDE</span><span id="hintT">…</span></div>
-  <div id="wrap"><canvas id="gl"></canvas><div id="ui"></div><div id="xh"></div><div id="dragGhost" hidden></div><div id="aimT" hidden></div><div id="fpsHelp">WASD walk · Mouse look · Click use · Hold to grind/steam/pour · Press, look, release to move items · Esc pause</div><div id="fpsPrompt" hidden><div class="bx"><h3>Click to start working</h3>Grab the mouse to walk around behind the bar.<div class="keys"><kbd>W A S D</kbd><span>Walk</span><kbd>Mouse</kbd><span>Look around</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>Click</kbd><span>Use what the dot is on</span><kbd>Hold</kbd><span>Grind, steam, pour, fill</span><kbd>Press · look · release</kbd><span>Carry an item to a new spot</span><kbd>R F G M</kbd><span>Brew · steam · grind · milk style</span><kbd>Esc</kbd><span>Pause</span></div></div></div><div id="glfail" hidden>The 3D café could not start. This game needs WebGL and an internet connection to load its 3D engine. Try reloading, or open it in an up-to-date desktop browser.</div></div>
+  <div id="wrap"><canvas id="gl"></canvas><div id="ui"></div><div id="xh"></div><div id="dragGhost" hidden></div><div id="aimT" hidden></div><div id="fpsHelp">WASD walk · Mouse look · Click use · Hold to grind/steam/pour · Press, look, release to move items · [ ] mouse speed · Esc pause</div><div id="fpsPrompt" hidden><div class="bx"><h3>Click to start working</h3>Grab the mouse to walk around behind the bar.<div class="keys"><kbd>W A S D</kbd><span>Walk</span><kbd>Mouse</kbd><span>Look around</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>Click</kbd><span>Use what the dot is on</span><kbd>Hold</kbd><span>Grind, steam, pour, fill</span><kbd>Press · look · release</kbd><span>Carry an item to a new spot</span><kbd>R F G M</kbd><span>Brew · steam · grind · milk style</span><kbd>Esc</kbd><span>Pause</span></div></div></div><div id="glfail" hidden>The 3D café could not start. This game needs WebGL and an internet connection to load its 3D engine. Try reloading, or open it in an up-to-date desktop browser.</div></div>
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1461,7 +1469,7 @@ function render3D(dt){
     const sw=Math.sin(u.walk)*.5*(dist>.02?1:0);u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-sw*.7;u.armR.rotation.x=sw*.7;m.position.y=Math.abs(Math.sin(u.walk))*.02;
     setMood(m,c.pat>.55?2:c.pat>.25?1:0)}
   for(const [id,m] of custMeshes)if(!cs.has(id)){disposeTree(m);custG.remove(m);custMeshes.delete(id)}
-  composer.render();
+  if(FPS)fpsViewmodel(dt);composer.render();
   renderOverlay(dt);
 }
 function renderOverlay(dt){
@@ -1716,7 +1724,7 @@ function showRecipes(){
 function showPause(){
   if(!running)return;paused=true;endHolds();stopAllLoops();
   showOv(`<div class="hd"><div><h2>Paused</h2><p>Day ${S.day} · ${TIERS[S.tier].name}</p></div></div><div class="bd"><div class="flexrow"><button class="big" data-o="resume">Resume</button><button class="big alt" data-o="recipes2">Recipes</button></div>
-  <p class="sub" style="margin-top:12px;font-weight:700;color:#6b5a45">Your progress saves at the end of every day and after every purchase.</p></div>`);
+  ${FPS?sensHTML():''}<p class="sub" style="margin-top:12px;font-weight:700;color:#6b5a45">Your progress saves at the end of every day and after every purchase.</p></div>`);
 }
 function showWin(){
   showOv(`<div class="hd"><div><h2>Coffee Empire!</h2><p>Ten branches across the city.</p></div></div><div class="bd intro"><p>From a kitchen window to a chain. You served <b>${S.stats.served}</b> customers and pulled <b>${S.stats.perfect}</b> perfect drinks. Keep playing to max out every branch.</p><button class="big" data-o="office">Back to the office</button></div>`);
@@ -1765,7 +1773,7 @@ document.addEventListener('keydown',e=>{if(FPS&&e.key!=='Escape')return;if(FPS&&
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)showPause()});
 
 /* ================= WALK MODE (first person, WASD + mouse look) ================= */
-const REACH=2.6,EYE=1.62,RAD=.26;
+const REACH=2.6,EYE=1.62,RAD=.3;
 const fpsP={x:0,y:0,z:-4.75,vy:0,yaw:Math.PI,pitch:-.42,bob:0,tier:-1,ground:true};
 const keys=new Set();let fpsLocked=false,fpsWantUnlock=false,FD=null,aim=null,aimT=0,aimEl=null;
 const glEl=$('gl');
@@ -1811,7 +1819,7 @@ function aimHit(){raycaster.far=REACH;const [x,y]=centerXY();const h=pick3at(x,y
 const AIMN={grindAuto:'GRINDER',grindBtn:'GRIND',brew:'BREW',steam:'STEAM',mode:'MILK STYLE',grindBtn2:'GRIND'};
 function fpsAim(){const now=performance.now();if(now-aimT<45)return;aimT=now;
   if(!fpsLocked||!running||paused){aim=null;aimEl=null;hoverK=null;$('aimT').hidden=true;$('xh').className='';return}
-  aimEl=uiAt();aim=aimEl?null:aimHit();
+  aimEl=uiAt();const ar=aimEl?null:aimRay();aim=ar?ar.object.userData:null;aimPt=ar?ar.point.clone():null;
   const k=aim?skey(aim.act,aim.arg):null;hoverK=k;
   if(FD&&!FD.firing){if(k!==FD.tk){FD.tk=k;FD.tt=now}else if(k&&G.hand&&holdTarget(aim.act)&&now-FD.tt>=280){act(aim.act,aim.arg);if(holdsOn())FD.firing=k;else FD.tt=1e12}}
   if(FD&&FD.firing&&FD.firing!==k){FD.firing=null;endHolds();FD.tt=now;FD.tk=k}
@@ -1826,7 +1834,7 @@ function useDown(){
   if(!running||paused)return;ac();
   const now=performance.now();aimT=0;fpsAim();
   if(aimEl){act(aimEl.dataset.act,aimEl.dataset.arg);return}
-  const hit=aim,k=hit?skey(hit.act,hit.arg):null,had=!!G.hand;
+  const hit=aim,k=hit?skey(hit.act,hit.arg):null,had=!!G.hand;pickPt=aimPt?aimPt.clone():null;
   if(had){if(hit&&holdTarget(hit.act)){act(hit.act,hit.arg);if(holdsOn())FD={src:null,pend:false,tk:k,tt:now,firing:k}}else FD={src:null,pend:true,tk:k,tt:now,firing:null};return}
   if(hit){act(hit.act,hit.arg);if(G.hand&&!holdsOn())FD={src:k,pend:false,tk:k,tt:now,firing:null}}
 }
@@ -1837,7 +1845,7 @@ function useUp(){const d=FD;FD=null;endHolds();if(!d||d.firing||!running||paused
   act(hit.act,hit.arg)}
 document.addEventListener('mousedown',e=>{if(!fpsLocked||e.button!==0)return;e.preventDefault();useDown()});
 document.addEventListener('mouseup',e=>{if(!fpsLocked||e.button!==0)return;useUp()});
-document.addEventListener('mousemove',e=>{if(fpsSoft){const r=glEl.getBoundingClientRect();softXY=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}if(!fpsLocked||paused)return;fpsP.yaw-=e.movementX*.0022;fpsP.pitch=clamp(fpsP.pitch-e.movementY*.0022,-1.45,1.45)});
+document.addEventListener('mousemove',e=>{if(fpsSoft){const r=glEl.getBoundingClientRect();softXY=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}if(!fpsLocked||paused)return;fpsP.yaw-=e.movementX*.0022*SENS;fpsP.pitch=clamp(fpsP.pitch-e.movementY*.0022*SENS*(INV?-1:1),-1.45,1.45)});
 /* pointer lock */
 function canPlay(){return running&&!paused&&$('ov').hidden&&!(G&&G.pos)}
 let fpsSoft=false,softXY=null;
@@ -1870,12 +1878,76 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyF'){if(near(mach))act('steam');else toast('Walk up to the steam wand.')}
   if(e.code==='KeyG'){if(near(grd))act('grindBtn');else toast('Walk up to the grinder.')}
   if(e.code==='KeyE'&&!FD)useDown();
+  if(e.code==='BracketLeft'||e.code==='BracketRight'){SENS=clamp(Math.round((SENS+(e.code==='BracketRight'?.1:-.1))*10)/10,.2,3);saveLook();toast(`Mouse sensitivity ${SENS.toFixed(1)}×`)}
 });
 document.addEventListener('keyup',e=>{keys.delete(e.code);if(!fpsLocked)return;
   if(e.code==='KeyF'&&G&&G.steaming){G.steaming=false;loopStop('steam')}
   if(e.code==='KeyG'&&G&&G.grinding){G.grinding=false;loopStop('grind')}
   if(e.code==='KeyE')useUp()});
 window.addEventListener('blur',()=>keys.clear());
+
+/* ---- look settings ---- */
+let SENS=1,INV=false;try{const v=JSON.parse(localStorage.getItem('pd-walk-look')||'null');if(v){SENS=clamp(+v.s||1,.2,3);INV=!!v.i}}catch(e){}
+function saveLook(){try{localStorage.setItem('pd-walk-look',JSON.stringify({s:SENS,i:INV}))}catch(e){}}
+function sensHTML(){return `<div class="sens"><label for="sensR">Mouse sensitivity <b id="sensV">${SENS.toFixed(1)}×</b></label><input type="range" id="sensR" min="0.2" max="3" step="0.1" value="${SENS}"><div class="sensR"><span>Slower</span><span>Faster</span></div><label class="inv"><input type="checkbox" id="invY" ${INV?'checked':''}> Invert looking up and down</label><small>Change it while playing with the [ and ] keys.</small></div>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='sensR'){SENS=clamp(+e.target.value,.2,3);const v=$('sensV');if(v)v.textContent=SENS.toFixed(1)+'×';saveLook()}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='invY'){INV=e.target.checked;saveLook()}});
+
+/* ---- the held item, in 3D, sitting on the crosshair / snapped to where it will land ---- */
+const held=new THREE.Group();let vmCur=null,vmKey='',vmBorrow=null,aimPt=null,pickPt=null;const hrot={x:0,y:0,z:0};
+function pastryModel(k){const g=new THREE.Group();
+  if(k==='croissant'){const t=mk(new THREE.TorusGeometry(.04,.02,8,16,Math.PI*1.2),toon('#D99A55'),0,.02,0,g);t.rotation.x=-Math.PI/2}
+  else if(k==='muffin'){cyl(.03,.024,.035,'#7FA3D6',0,.018,0,g);const tp=mk(SP(.036),toon('#B5732F'),0,.04,0,g);tp.scale.y=.7}
+  else{cyl(.04,.04,.012,'#D9A35A',0,.008,0,g);for(let j=0;j<4;j++)mk(SP(.006),toon('#3d2010'),rnd(-.02,.02),.015,rnd(-.02,.02),g)}
+  return g}
+function wantModel(){const h=G&&G.hand;if(!h||!glOK)return{key:''};
+  if(h.k==='pf')return{key:'pf',kind:'pf',obj:dynObj.pf,borrow:true};
+  if(h.k==='pitcher')return{key:'pit',kind:'pit',obj:dynObj.pit,borrow:true};
+  if(h.k==='cup')return{key:'cup|'+cupKey3(h.cup),kind:'cup',make:()=>makeCup3D(h.cup)};
+  if(h.k==='pastry')return{key:'pas|'+h.key,kind:'pas',make:()=>pastryModel(h.key)};
+  return{key:''}}
+function dropModel(){if(!vmCur)return;
+  if(vmBorrow&&(vmCur===dynObj.pf||vmCur===dynObj.pit)){vmCur.rotation.copy(vmBorrow.rot);dyn.add(vmCur)}
+  else{held.remove(vmCur);disposeTree(vmCur)}
+  vmCur=null;vmBorrow=null;vmKey=''}
+/* exact landing spots per item */
+function landing(kind,a){if(!a)return null;
+  if(kind==='pf'){if(a==='group')return{p:SPOTS.pfGroup};if(a==='grinder'||a==='grindAuto')return{p:SPOTS.pfGrinder}}
+  if(kind==='pit'){if(a==='wand')return{p:SPOTS.pitWand};if(a==='pitrest')return{p:SPOTS.pitRest};
+    if(a==='tray'&&G.tray||a==='mat'&&G.mat){const sp=a==='tray'?SPOTS.tray:SPOTS.mat;return{p:V3(sp.x+.075,sp.y+.15,sp.z),pour:true}}}
+  if(kind==='cup'){if(a==='tray')return{p:SPOTS.tray};if(a==='mat')return{p:SPOTS.mat};if(a==='handoff')return{p:SPOTS.handoff};
+    if(a==='water')return{p:SPOTS.waterTap};if(a==='coldbrew')return{p:SPOTS.kegTap}}
+  if(kind==='pas'&&a==='handoff')return{p:SPOTS.handoff};
+  return null}
+const _f=new THREE.Vector3(),_t=new THREE.Vector3();
+function fpsViewmodel(dt){
+  if(held.parent!==scene)scene.add(held);
+  const w=wantModel();
+  if(w.key!==vmKey||(vmBorrow&&w.obj!==vmCur)){const prev=vmCur?vmCur.position.clone():null;const sameKind=vmCur&&w.kind===vmCur.userData.vkind;dropModel();
+    if(w.key){let start;
+      if(w.borrow){vmBorrow={rot:w.obj.rotation.clone()};vmCur=w.obj;start=vmCur.position.clone()}
+      else{vmCur=w.make();vmCur.traverse(m=>{m.castShadow=false;m.userData.act=undefined});start=sameKind&&prev?prev:(pickPt||aimPt||camera.position).clone()}
+      vmCur.userData.vkind=w.kind;held.add(vmCur);vmKey=w.key;vmCur.position.copy(start)}}
+  pickPt=null;
+  if(!vmCur)return;
+  const k=vmCur.userData.vkind;
+  const L=landing(k,aim&&aim.act);
+  let tgt,ry,rx=0,rz=0;
+  if(L){tgt=L.p;ry=0;if(L.pour)rz=G.pouring?1.05:.35}
+  else if(aimPt&&aim){tgt=_t.copy(aimPt);ry=fpsP.yaw-Math.PI}
+  else{camera.getWorldDirection(_f);tgt=_t.copy(camera.position).addScaledVector(_f,.42);tgt.y-=({cup:.065,pit:.05,pas:.02,pf:0}[k]||0);ry=fpsP.yaw-Math.PI;rx=0}
+  const a=1-Math.pow(.00002,Math.max(dt,.016));
+  vmCur.position.lerp(tgt,a);
+  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
+  hrot.y+=wrap(ry-hrot.y)*a;hrot.x+=(rx-hrot.x)*a;hrot.z+=(rz-hrot.z)*a;
+  vmCur.rotation.set(hrot.x,hrot.y,hrot.z);
+  vmCur.visible=!(k==='cup'&&G.filling);
+}
+/* center ray that also returns where it hit */
+function aimRay(){raycaster.far=REACH;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const list=pickables.slice();dyn.traverse(o=>{if(o.isMesh&&o.userData.act&&o.visible!==false&&o.parent&&o.parent.visible!==false)list.push(o)});
+  const hits=raycaster.intersectObjects(list,false);raycaster.far=Infinity;
+  for(const h of hits){let o=h.object,ok=true;while(o){if(o.visible===false){ok=false;break}o=o.parent}if(ok&&h.object.userData.act)return h}return null}
 
 /* ================= LOOP ================= */
 window.addEventListener('resize',resizeGL);
