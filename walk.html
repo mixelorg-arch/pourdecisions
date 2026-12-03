@@ -385,9 +385,9 @@ const TIERS=[
 const menuFor=t=>TIERS.slice(0,t+1).flatMap(x=>x.add);
 const pastriesFor=t=>TIERS.slice(0,t+1).flatMap(x=>x.pas);
 const UPG={
-  grinder:{n:'Grinder',lv:[{n:'Hand Grinder'},{n:'Electric Burr Grinder',cost:180,tier:1,d:'Grinds twice as fast.'},{n:'Dose-on-Demand Grinder',cost:900,tier:2,d:'One tap grinds exactly 18 g.'}]},
+  grinder:{n:'Grinder',lv:[{n:'Hand Grinder'},{n:'Electric Burr Grinder',cost:180,tier:1,d:'Grinds twice as fast.'},{n:'Dose-on-Demand Grinder',cost:900,tier:2,d:'Doses 18 g instantly.'}]},
   tamper:{n:'Tamper',lv:[{n:'Plastic Tamper'},{n:'Calibrated Tamper',cost:120,tier:1,d:'Much wider sweet spot.'},{n:'Auto Tamp Station',cost:700,tier:2,d:'Perfect tamp, every time.'}]},
-  machine:{n:'Espresso Machine',lv:[{n:'Home Machine'},{n:'Prosumer Machine',cost:400,tier:1,d:'Sweet spot 23–32 s. Baristas work faster.'},{n:'Commercial Volumetric',cost:2200,tier:3,d:'Stops every shot perfectly by itself.'}]},
+  machine:{n:'Espresso Machine',lv:[{n:'Home Machine'},{n:'Prosumer Machine',cost:400,tier:1,d:'Sweet spot 23–32 s. Baristas work faster.'},{n:'Commercial Volumetric',cost:2200,tier:3,d:'Pulls every shot much faster.'}]},
   steam:{n:'Steam Wand',lv:[{n:'Basic Wand'},{n:'Pro Steam Tip',cost:250,tier:1,d:'Steams milk much faster.'},{n:'Auto-Temp Wand',cost:1200,tier:2,d:'Stops at 62 °C on its own.'}]},
   decor:{n:'Decor',lv:[{n:'Bare'},{n:'Plants & Prints',cost:150,tier:1,d:'+1 rep a day, a bit more patience.'},{n:'Cozy Interior',cost:800,tier:2,d:'+3 rep a day.'},{n:'Designer Fit-out',cost:3000,tier:3,d:'+6 rep a day.'}]},
   sign:{n:'Signage',lv:[{n:'Handwritten Sign'},{n:'Sandwich Board',cost:90,tier:0,d:'More customers find you.'},{n:'Neon Sign',cost:900,tier:2,d:'Even more customers.'},{n:'Billboard Ads',cost:4000,tier:3,d:'Crowds.'}]},
@@ -619,7 +619,8 @@ function act(a,arg){
     if(h&&h.k==='pf'){
       if(pf.state==='puck')return toast('Knock out the used puck first.');
       if(pf.state==='tamped')return toast('Already tamped. Lock it into the group head.');
-      pf.loc='grinder';G.hand=null;sfx.click();return;}
+      pf.loc='grinder';G.hand=null;sfx.click();
+      if(pf.state==='empty'||(pf.state==='grounds'&&pf.dose<16.5))act('grindBtn');return;}
     if(!h&&pf.loc==='grinder'){if(G.grinding)return;pf.loc='hand';G.hand={k:'pf'};sfx.click();return;}
     if(h)return toast('Hands full. Put that down first.');
     return toast('Bring the portafilter here first (it lives in the group head).');}
@@ -631,7 +632,9 @@ function act(a,arg){
     if(pf.loc!=='grinder')return toast('Slot the portafilter under the grinder first.');
     if(pf.state==='tamped'||pf.state==='puck')return toast('The basket is not empty.');
     if(pf.state==='empty'){if(!useStock('beans'))return;pf.state='grounds';pf.dose=0;pf.messed=false}
+    if(G.grinding)return;
     if(S.up.grinder>=2){pf.dose=18;loopStart('grind',900,.25);setTimeout(()=>loopStop('grind'),500);return}
+    if(pf.dose>=17.95)return toast('Already dosed: 18 g.');
     G.grinding=true;loopStart('grind',900,.25);return;}
   case 'tamp':{
     if(G.tamp){resolveTamp();return}
@@ -644,7 +647,7 @@ function act(a,arg){
     if(pf.state==='empty')return toast('Already empty.');
     pf.state='empty';pf.dose=0;sfx.thunk();return;}
   case 'group':{
-    if(h&&h.k==='pf'){pf.loc='group';G.hand=null;sfx.thunk();return}
+    if(h&&h.k==='pf'){pf.loc='group';G.hand=null;sfx.thunk();autoBrew();return}
     if(!h&&pf.loc==='group'){if(G.brewing)return toast('Wait for the shot to finish.');pf.loc='hand';G.hand={k:'pf'};sfx.click();return}
     if(h)return toast('Hands full. Put that down first.');
     return;}
@@ -652,6 +655,7 @@ function act(a,arg){
     if(G.brewing){stopShot();return}
     if(pf.loc!=='group')return toast('Lock the portafilter into the group head first.');
     if(pf.state!=='tamped')return toast(pf.state==='empty'?'The basket is empty. Grind and tamp first.':pf.state==='grounds'?'Tamp the grounds first.':'Knock out the old puck first.');
+    if(!G.tray)return toast('Put a cup on the drip tray first.');
     G.brewing={t:0};loopStart('brew',260,.12);return;}
   case 'tray': case 'mat': return spotClick(a);
   case 'water': case 'coldbrew':{
@@ -708,9 +712,10 @@ function act(a,arg){
     if(m.hp<=0){D.messes=D.messes.filter(x=>x!==m);floatText(m.x,m.y-10,'Clean!','#9fd6e6')}return;}
   }
 }
+function autoBrew(){const pf=G.pf;if(!G.brewing&&G.tray&&pf.loc==='group'&&pf.state==='tamped'){G.brewing={t:0};loopStart('brew',260,.12)}}
 function spotClick(spot){
   const h=G.hand;
-  if(h&&h.k==='cup'){if(G[spot])return toast('Something is already there.');G[spot]=h.cup;G.hand=null;sfx.click();return}
+  if(h&&h.k==='cup'){if(G[spot])return toast('Something is already there.');G[spot]=h.cup;G.hand=null;sfx.click();if(spot==='tray')autoBrew();return}
   if(h&&h.k==='pitcher'){
     if(!G[spot])return toast('Put a cup down here first, then pour.');
     if(G.pitcher.amt<=.02)return toast('The pitcher is empty.');
@@ -943,9 +948,9 @@ function update(dt){
   if(D.messes.length)S.rep=Math.max(0,S.rep-.012*D.messes.length*dt);
   // station
   const pf=G.pf,P=G.pitcher;
-  if(G.grinding){pf.dose+=dt*(S.up.grinder>=1?8:4.2);if(pf.dose>22&&!pf.messed){pf.messed=true;addMess('grounds',rnd(175,265),rnd(500,540));toast('Overdosed! Grounds everywhere.')}}
+  if(G.grinding){pf.dose+=dt*(S.up.grinder>=1?9:5.5);if(pf.dose>=18){pf.dose=18;G.grinding=false;loopStop('grind');sfx.click()}}
   if(G.tamp){G.tamp.x+=G.tamp.dir*dt*1.6;if(G.tamp.x>1){G.tamp.x=1;G.tamp.dir=-1}if(G.tamp.x<0){G.tamp.x=0;G.tamp.dir=1}}
-  if(G.brewing){G.brewing.t+=dt*(S.up.machine>=1?8.2:7.2);if(S.up.machine>=2&&G.brewing.t>=27.5)stopShot();else if(G.brewing.t>=42)stopShot()}
+  if(G.brewing){G.brewing.t+=dt*(S.up.machine>=2?11:S.up.machine>=1?8.2:7.2);if(G.brewing.t>=27.5){G.brewing.t=27.5;stopShot()}}
   if(G.steaming){P.temp+=dt*(S.up.steam>=1?24:14);if(S.up.steam>=2&&P.temp>=62){P.temp=62;G.steaming=false;loopStop('steam');sfx.click()}
     if(P.temp>78&&!P.scream){P.scream=true;toast('Scalded milk! Too hot.')}}
   if(G.pouring){const cup=G[G.pouring];
@@ -969,7 +974,6 @@ function spawnCustomer(){
 }
 function endHolds(){
   if(!G)return;
-  if(G.grinding){G.grinding=false;loopStop('grind')}
   if(G.steaming){G.steaming=false;loopStop('steam')}
   if(G.pouring){G.pouring=null;loopStop('pour')}
   if(G.filling){G.filling=null;loopStop('pour')}
@@ -1005,7 +1009,7 @@ function putDownHint(){
 function hint(){
   if(G.pos)return{t:G.pos.stage==='ring'?'Ring up exactly what they asked for, then press Charge.':G.pos.stage==='card'?'Card payment. Tap to approve and print the ticket.':'Tap bills and coins until “You\'re giving” matches the change due, then Give change.'};
   if(G.tamp)return{t:'Tap the TAMP mat when the needle is inside the green zone!',a:'tamp'};
-  if(G.brewing){const[z0,z1]=zone();return{t:S.up.machine>=2?'Shot running… the machine stops it for you.':`Shot running… press STOP between ${z0} and ${z1} seconds.`,a:'brew'}}
+  if(G.brewing){const[z0,z1]=zone();return{t:'Shot running… it stops by itself at the perfect time.',a:'brew'}}
   const fc=frontCust(),cashier=S.staff.cashier.length>0;
   const h=G.hand;
   if(h&&h.k==='pastry')return{t:'Serve the pastry: tap the PICK-UP counter.',a:'handoff'};
@@ -1042,7 +1046,7 @@ function shotHint(cupLoc){
   if(pf.loc==='group'){
     if(pf.state==='tamped'){
       if(cupLoc!=='tray'){if(h)return putDownHint();if(G.tray)return{t:'clear the drip tray first.',a:'tray'};return{t:'pick up the cup to move it under the group head.',a:cupLoc}}
-      const[z0,z1]=zone();return{t:S.up.machine>=2?'press BREW.':`press BREW, then STOP between ${z0}–${z1} s.`,a:'brew'};}
+      return{t:'press BREW (it starts by itself when the cup and portafilter are both in).',a:'brew'};}
     if(h)return putDownHint();
     return{t:'unlock the portafilter: tap the GROUP HEAD.',a:'group'};
   }
@@ -1052,7 +1056,8 @@ function shotHint(cupLoc){
     if(pf.state==='grounds')return{t:'tamp the grounds: tap the TAMP mat.',a:'tamp'};
     return{t:'lock the portafilter into the GROUP HEAD.',a:'group'};
   }
-  if(pf.dose<16.5)return{t:S.up.grinder>=2?'tap GRIND.':'HOLD the GRIND button until the scale reads about 18 g.',a:'grindBtn'};
+  if(G.grinding)return{t:'grinding… it stops by itself at 18 g.',a:'grindBtn'};
+  if(pf.dose<16.5)return{t:'tap AUTO GRIND.',a:'grindBtn'};
   if(h)return putDownHint();
   return{t:'take the dosed portafilter off the grinder.',a:'grinder'};
 }
@@ -1470,7 +1475,7 @@ function buildUI(){
   let h='<div id="labels">'+Object.entries(STN).filter(([k,s])=>s.label).map(([k,s])=>`<div class="lb anc${/^(syrup|pastry)\|/.test(k)?' minor':''}" data-k="${k}">${s.label}</div>`).join('')+'</div>';
   h+=`<div class="anc" id="ring"><i></i></div>`;
   h+=`<div class="anc mpanel" id="mpanel"><div class="scr" id="shotScr"></div><div class="btns"><div class="pb ia brew" data-act="brew" id="brewB">BREW</div><div class="pb ia steam" data-act="steam" id="steamB">STEAM</div><div class="pb ia mode" data-act="mode" id="modeB">SILKY</div></div></div>`;
-  h+=`<div class="anc gpanel" id="gpanel"><div class="gscale" id="gScale">0.0 g</div><div class="pb ia grind" data-act="grindBtn">HOLD TO GRIND</div></div>`;
+  h+=`<div class="anc gpanel" id="gpanel"><div class="gscale" id="gScale">0.0 g</div><div class="pb ia grind" data-act="grindBtn">AUTO GRIND</div></div>`;
   h+=`<div class="anc tampbar" id="tampBar"><div class="tz" id="tampZone"></div><div class="tn" id="tampNeedle"></div></div>`;
   h+=`<div class="anc chip3" id="pitTemp"></div>`;
   h+=`<div class="anc" id="bubble"></div><div id="ctags"></div><div id="floats"></div><div id="served3"></div>`;
@@ -1551,7 +1556,7 @@ function renderOverlay(dt){
   const [z0,z1]=zone(),tt=G.brewing?G.brewing.t:0;
   setH('shotScr',`<div class="st1"><span>${G.brewing?'EXTRACTING':'SHOT TIMER'}</span><b>${tt.toFixed(1)}s</b></div><div class="bar"><i class="z" style="left:${z0/42*100}%;width:${(z1-z0)/42*100}%"></i><i class="n" style="left:${Math.min(tt,42)/42*100}%"></i></div>`);
   const bb=$('brewB');bb.textContent=G.brewing?'STOP':'BREW';bb.classList.toggle('on',!!G.brewing);$('modeB').textContent=G.mode==='silky'?'SILKY':'FOAMY';$('steamB').classList.toggle('on',!!G.steaming);
-  $('gScale').textContent=(pf.loc==='grinder'?pf.dose:0).toFixed(1)+' g';
+  $('gScale').textContent=(pf.loc==='grinder'?pf.dose:0).toFixed(1)+' g';{const gb=document.querySelector('#gpanel .grind');if(gb)gb.textContent=G.grinding?'GRINDING…':pf.loc==='grinder'&&pf.dose>=17.95?'DOSED ✓':'AUTO GRIND';}
   // tamp bar
   const tb=$('tampBar');if(G.tamp){const hw=S.up.tamper>=1?.18:.1;placeEl(tb,V3(.88,TOP+.2,-3.62),0,0,uiScale);$('tampZone').style.cssText=`left:${(50-hw*100)}%;width:${hw*200}%`;$('tampNeedle').style.left=(G.tamp.x*100)+'%'}else tb.style.display='none';
   // pitcher temperature
@@ -1616,7 +1621,7 @@ function render(dt){
 const wrapEl=$('wrap');
 function relPt(e){const r=wrapEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 let holdPid=null,hkTimer=0;
-function holdsOn(){return !!(G&&(G.grinding||G.steaming||G.pouring||G.filling))}
+function holdsOn(){return !!(G&&(G.steaming||G.pouring||G.filling))}
 function doAct(e,a,arg){const was=holdsOn();act(a,arg);if(!was&&holdsOn())holdPid=e.pointerId}
 function noteType(e){const t=e.pointerType!=='mouse';if(t!==touchMode){touchMode=t;if(t){look.x=0;look.y=0}}}
 function tapFx(p,hit){if(!touchMode)return;const d=document.createElement('div');d.className='tapfx'+(hit?'':' miss');d.style.left=p.x+'px';d.style.top=p.y+'px';$('ui').appendChild(d);setTimeout(()=>d.remove(),420)}
@@ -1708,7 +1713,7 @@ function showIntro(){
     <p><b>You're behind the bar.</b> Take orders at the register, count out change, grind beans into the portafilter, tamp, lock it in, time the shot, steam or pour milk to the line, add ice and syrups, then hand it over at the pick-up counter.</p>
     <p>Earn cash and reputation, then expand. Hire a cashier, baristas, servers and janitors as you grow, and at the end open branches across the city.</p>
     ${roadmapHTML(false)}
-    <p style="margin-top:12px"><b>Controls:</b> click the café to grab the mouse. <b>W A S D</b> walk, <b>mouse</b> looks around, <b>Shift</b> runs, <b>Space</b> jumps. Aim the dot at equipment and <b>click</b> to use it. <b>Hold the mouse</b> to grind, steam, pour and fill. To move an item, <b>press on it, look where it goes and let go</b>. Hotkeys near the machine: <b>R</b> brew, <b>F</b> steam, <b>G</b> grind, <b>M</b> milk style. <b>Esc</b> pauses. The yellow <b>Guide</b> bar tells you the next step.</p>
+    <p style="margin-top:12px"><b>Controls:</b> click the café to grab the mouse. <b>W A S D</b> walk, <b>mouse</b> looks around, <b>Shift</b> runs, <b>Space</b> jumps. Aim the dot at equipment and <b>click</b> to use it. Grinding and shots run by themselves. <b>Hold the mouse</b> to steam, pour and fill. To move an item, <b>press on it, look where it goes and let go</b>. Hotkeys near the machine: <b>R</b> brew, <b>F</b> steam, <b>G</b> grind, <b>M</b> milk style. <b>Esc</b> pauses. The yellow <b>Guide</b> bar tells you the next step.</p>
     <div class="flexrow" style="margin-top:6px">
       ${hasSave?`<button class="big" data-o="continue">Continue · Day ${S.day}</button><button class="big alt" data-o="newgame">New game</button>`:`<button class="big" data-o="start">Open the window café</button>`}
     </div>
@@ -1957,7 +1962,6 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{keys.delete(e.code);if(!fpsLocked)return;
   if(e.code==='KeyF'&&G&&G.steaming){G.steaming=false;loopStop('steam')}
-  if(e.code==='KeyG'&&G&&G.grinding){G.grinding=false;loopStop('grind')}
   if(e.code==='KeyE')useUp()});
 window.addEventListener('blur',()=>keys.clear());
 
