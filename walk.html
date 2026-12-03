@@ -394,6 +394,17 @@ const UPG={
   tipjar:{n:'Tip Jar',lv:[{n:'No Jar'},{n:'Mason Jar',cost:40,tier:0,d:'+15% tips.'},{n:'Tip Prompt on Card Reader',cost:500,tier:2,d:'+40% tips.'}]},
   music:{n:'Music',lv:[{n:'Silence'},{n:'Radio',cost:60,tier:0,d:'Customers 10% more patient.'},{n:'Vinyl Setup',cost:700,tier:2,d:'Customers 25% more patient.'}]},
 };
+const AMEN={
+  wifi:{n:'Free Wi-Fi',cost:60,tier:0,pat:.10,rep:0,d:'Customers scroll while they wait: 10% more patient.'},
+  mags:{n:'Magazine Rack',cost:150,tier:1,pat:.10,rep:0,d:'Something to read in line: 10% more patient.'},
+  games:{n:'Board Games',cost:400,tier:2,pat:.15,rep:1,d:'Game boxes on every table: 15% more patient, +1 rep a day.'},
+  booth:{n:'Photo Booth',cost:900,tier:2,pat:.20,rep:2,d:'Friends snap photos while they wait: 20% more patient, +2 rep a day.'},
+  arcade:{n:'Arcade Cabinet',cost:1800,tier:3,pat:.20,rep:2,d:'A retro game in the corner: 20% more patient, +2 rep a day.'},
+  piano:{n:'Piano Corner',cost:3200,tier:3,pat:.25,rep:3,d:'Guests play while they wait: 25% more patient, +3 rep a day.'},
+};
+const AMENK=Object.keys(AMEN);
+const amenPat=()=>1+AMENK.reduce((m,k)=>m+(S.up[k]?AMEN[k].pat:0),0);
+const amenRep=()=>AMENK.reduce((r,k)=>r+(S.up[k]?AMEN[k].rep:0),0);
 const STAFF={
   cashier:{n:'Cashier',wage:2200,d:'Takes orders and handles the cash for you.'},
   barista:{n:'Barista',wage:3800,d:'Makes drinks off the ticket rail. Good, not perfect.'},
@@ -422,7 +433,7 @@ function recipeText(k){
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pour-decisions-save-v1';
-function newSave(){return{cash:5000,rep:0,day:1,tier:0,up:{grinder:0,tamper:0,machine:0,steam:0,decor:0,sign:0,tipjar:0,music:0},staff:{cashier:[],barista:[],server:[],janitor:[]},stock:{beans:25,milk:20,cups:25,pastry:0},branches:[],stats:{served:0,perfect:0,earned:0},guide:true,sound:true,won:false,last:null}}
+function newSave(){return{cash:5000,rep:0,day:1,tier:0,up:{grinder:0,tamper:0,machine:0,steam:0,decor:0,sign:0,tipjar:0,music:0,wifi:0,mags:0,games:0,booth:0,arcade:0,piano:0},staff:{cashier:[],barista:[],server:[],janitor:[]},stock:{beans:25,milk:20,cups:25,pastry:0},branches:[],stats:{served:0,perfect:0,earned:0},guide:true,sound:true,won:false,last:null}}
 let S=newSave(), hasSave=false;
 try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(newSave(),o);S.up=Object.assign(newSave().up,o.up||{});S.staff=Object.assign(newSave().staff,o.staff||{});S.stock=Object.assign(newSave().stock,o.stock||{});hasSave=true;}}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
@@ -576,7 +587,7 @@ function startDay(){
 const machineLv=()=>S.up.machine;
 const zone=()=>S.up.machine>=1?[23,32]:[25,30];
 const tipBonus=()=>[0,.15,.4][S.up.tipjar];
-const patMult=()=>TIERS[S.tier].pat*[1,1.1,1.25][S.up.music]*(1+S.up.decor*.05);
+const patMult=()=>TIERS[S.tier].pat*[1,1.1,1.25][S.up.music]*(1+S.up.decor*.05)*amenPat();
 const queueCusts=()=>D.custs.filter(c=>c.state==='queue'||c.state==='ordering');
 const waitCusts=()=>D.custs.filter(c=>c.state==='waiting'||c.state==='collect');
 const frontCust=()=>{const q=queueCusts();return q.length&&q[0].state==='ordering'?q[0]:null};
@@ -887,12 +898,12 @@ function update(dt){
     if(c.state==='leave')c.tx=1120;
     const dx=c.tx-c.x;c.x+=Math.sign(dx)*Math.min(Math.abs(dx),220*dt);
     if(c.state==='queue'||c.state==='ordering'){
-      if(!(G.pos&&G.pos.cid===c.id))c.pat-=dt*messFactor/(48*patMult());
+      if(!(G.pos&&G.pos.cid===c.id))c.pat-=dt*messFactor/(95*patMult());
       if(D.closing&&c.state==='queue'&&!c.tx){}
       if(c.pat<=0){customerQuits(c)}
     } else if(c.state==='waiting'){
       const t=D.tickets.find(t=>t.cid===c.id);const n=t?t.items.length:1;
-      c.pat-=dt*messFactor/((70+28*(n-1))*patMult());
+      c.pat-=dt*messFactor/((150+45*(n-1))*patMult());
       if(c.pat<=0)customerQuits(c);
     } else if(c.state==='collect'){c.collectT-=dt;if(c.collectT<=0)finishCustomer(c)}
   }
@@ -973,7 +984,7 @@ function endDay(){
   const rent=T.rent*100;
   let branchIncome=0,mgr=0;const bLines=[];
   for(const b of S.branches){const inc=Math.round((120*b.lvl+45*b.lvl*b.lvl)*(b.mgr?1:.55)*rnd(.85,1.15)*(1+S.rep/1500)*100-4000*b.lvl);branchIncome+=inc;if(b.mgr)mgr+=5500;bLines.push([b.name,inc])}
-  const decorRep=[0,1,3,6][S.up.decor];
+  const decorRep=[0,1,3,6][S.up.decor]+amenRep();
   S.rep+=decorRep;
   const net=D.revenue+D.tips+branchIncome-wages-rent-mgr-D.emergency;
   S.cash+=branchIncome-wages-rent-mgr;
@@ -1249,14 +1260,14 @@ function buildCafe(o){
   chalkboard(xR-.03,2.05,-1.2,-Math.PI/2,1.4,1.05);
   for(let s=0;s<3;s++){const y=1.55+s*.52,z0=.4,z1=zF-1.4;box(.32,.05,z1-z0,PAL.woodMid,xR-.17,y,(z0+z1)/2);
     for(let zz=z0+.2;zz<z1-.1;zz+=.3){if((Math.round(zz*10)+s)%4===0)plant(xR-.17,y+.025,zz,.5,{n:7});else{const h=rnd(.14,.28);cyl(.065,.065,h,['#D9C7A3','#9EB8A8','#C47E5A','#E2B64C','#8E7FA6','#F1E6D0','#B8483A'][Math.floor(Math.random()*7)],xR-.17,y+.025+h/2,zz,null,14)}}}
-  frameArt(xR-.03,2.2,zF-.7,-Math.PI/2,1);frameArt(xR-.03,1.5,-2.5,-Math.PI/2,0,.4,.5);frameArt(xR-.03,2.55,-2.6,-Math.PI/2,2,.3,.36);
+  if(!S.up.arcade)frameArt(xR-.03,2.2,zF-.7,-Math.PI/2,1);frameArt(xR-.03,1.5,-2.5,-Math.PI/2,0,.4,.5);frameArt(xR-.03,2.55,-2.6,-Math.PI/2,2,.3,.36);
   // floor dressing
   const rug=mk(new THREE.PlaneGeometry(3,1.9),toon('#ffffff',{map:rugTex()}),.2,.006,Math.min(2.0,zF-1.6));rug.rotation.x=-Math.PI/2;rug.castShadow=false;
   for(const [tx,tz] of o.tables){table(tx,tz);chair(tx,tz+.75,Math.PI);chair(tx-.75,tz-.2,Math.PI/2);chair(tx+.75,tz-.2,-Math.PI/2)}
   stool(-2.2,-2.0);
   box(.7,.45,3.0,PAL.woodLight,xL+.45,.225,-.2);box(.65,.08,2.9,'#E9DDC6',xL+.45,.49,-.2);
   [[-1.2,PAL.accentBlue,.1],[-.7,PAL.accentYellow,-.15],[.5,'#D9CFBF',.05]].forEach(([zz,c,r])=>{const m=box(.18,.42,.45,c,xL+.25,.74,zz);m.rotation.y=r;m.rotation.z=.12});
-  plant(xL+.6,0,zF-.7,1.9);plant(xR-.6,0,zF-.8,2.1);plant(xR-.55,0,-1.9,1.7);tallPlant(xL+.5,0,-2.4,1.5);if(o.big){plant(-1.6,0,zF-.6,1.6);tallPlant(1.0,0,zF-.5,1.4)}
+  if(!S.up.booth)plant(xL+.6,0,zF-.7,1.9);if(!S.up.arcade)plant(xR-.6,0,zF-.8,2.1);plant(xR-.55,0,-1.9,1.7);tallPlant(xL+.5,0,-2.4,1.5);if(o.big){if(!S.up.piano)plant(-1.6,0,zF-.6,1.6);tallPlant(1.0,0,zF-.5,1.4)}
   hangingPlant(xL+.6,2.6,-1.6,H);hangingPlant(xL+.6,2.8,.9,H);hangingPlant(xR-.8,2.7,.5,H);
   // lights
   const lampCol=ev?'url':null;
@@ -1327,6 +1338,58 @@ function buildKiosk(){
   ENV={spawn:V3(8,0,-2.0),exit:V3(9,0,-2.0)};
 }
 function shadeHex2(c,a){return a>=0?mixHex(c,'#ffffff',a):mixHex(c,'#000000',-a)}
+/* ---- entertainment for waiting customers ---- */
+let AFX={};
+function amenSign(txt,w,h,bg,fg,x,y,z,ry,p,glow){const m=mk(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({map:textTex(256,Math.round(256*h/w),bg,fg,[[txt,Math.round(150*h/w),Math.round(128*h/w)]]),toneMapped:false}):toon('#ffffff',{map:textTex(256,Math.round(256*h/w),bg,fg,[[txt,Math.round(150*h/w),Math.round(128*h/w)]])}),x,y,z,p);m.rotation.y=ry||0;m.castShadow=false;if(glow)m.material.color.setScalar(1.5);return m}
+function photoBooth(x,z,ry){const g=new THREE.Group();
+  rbox(1.0,2.05,1.05,'#C4503C',0,1.025,0,.04,g);
+  box(.08,1.75,.9,'#2B2A3A',.52,.95,0,g);                       // curtain side
+  for(let i=0;i<6;i++){const f=box(.02,1.65,.12,'#3a3850',.565,.92,-.36+i*.145,g);f.rotation.y=(i%2?.25:-.25)}
+  box(.06,.16,.98,'#E9BC4E',.52,1.92,0,g);                       // valance
+  amenSign('PHOTOS',.9,.26,'#2b1f17','#FFD27A',.555,2.2,0,Math.PI/2,g,true);
+  const strip=mk(new THREE.PlaneGeometry(.12,.36),toon('#ffffff',{map:canvasTex(64,192,(q,w,h)=>{q.fillStyle='#fbf6ec';q.fillRect(0,0,w,h);const c=['#E7A3A0','#9FC7D9','#F3D27A','#A9C99A'];for(let i=0;i<4;i++){q.fillStyle=c[i];q.fillRect(6,6+i*46,w-12,40);q.fillStyle='#2b1f17';q.beginPath();q.arc(w/2,24+i*46,8,0,7);q.fill()}})}),.53,1.15,.38,g);strip.rotation.y=Math.PI/2;strip.castShadow=false;
+  const fl=mk(SP(.05),glowM('#ffffff',4),.5,1.62,-.32,g);fl.castShadow=false;fl.visible=false;
+  g.position.set(x,0,z);g.rotation.y=ry;world.add(g);AFX.flash=fl}
+function arcade(x,z,ry){const g=new THREE.Group();
+  box(.62,1.72,.62,'#2F3E7A',0,.86,0,g);box(.64,.1,.64,'#E9BC4E',0,1.77,0,g);
+  const scrT=canvasTex(128,96,(q,w,h)=>{q.fillStyle='#0b1030';q.fillRect(0,0,w,h)});
+  const sc=mk(new THREE.PlaneGeometry(.46,.36),new THREE.MeshBasicMaterial({map:scrT,toneMapped:false}),0,1.3,.315,g);sc.castShadow=false;sc.rotation.x=-.12;
+  amenSign('ARCADE',.56,.16,'#11163a','#7FE3FF',0,1.68,.32,0,g,true);
+  const cp=box(.62,.08,.3,'#1d2550',0,1.0,.38,g);cp.rotation.x=.35;
+  mk(SP(.03),toon('#DC5A3F'),-.12,1.06,.42,g);for(const [bx,c] of [[.06,'#F0C04F'],[.14,'#5AA877'],[.22,'#4F8AD8']])cyl(.022,.022,.02,c,bx,1.05,.42,g,12);
+  g.position.set(x,0,z);g.rotation.y=ry;world.add(g);AFX.screen={tex:scrT,t:0}}
+function piano(x,z,ry){const g=new THREE.Group();
+  box(1.4,1.15,.5,'#2A211C',0,.575,0,g);box(1.42,.06,.56,'#3a2e26',0,1.18,0,g);
+  box(1.3,.05,.22,'#F6F1E6',0,.74,.33,g);for(let i=0;i<18;i++)if(i%7!==2&&i%7!==6)box(.035,.03,.12,'#1a1512',-.6+i*.072,.775,.29,g);
+  box(1.3,.62,.04,'#2A211C',0,1.0,.24,g);const sh=box(.6,.28,.02,'#F3E6CC',0,1.32,.04,g);sh.rotation.x=-.25;
+  box(.7,.06,.34,'#3a2e26',0,.48,.8,g);for(const [lx,lz] of [[-.3,.67],[.3,.67],[-.3,.93],[.3,.93]])box(.04,.46,.04,'#2A211C',lx,.23,lz,g);
+  g.position.set(x,0,z);g.rotation.y=ry;world.add(g)}
+function magRack(x,z,ry){const g=new THREE.Group();
+  box(.5,.9,.04,PAL.woodMid,0,.45,-.1,g);box(.04,.9,.25,PAL.woodMid,-.25,.45,0,g);box(.04,.9,.25,PAL.woodMid,.25,.45,0,g);
+  [['#C4503C','#4F8AD8','#E9BC4E'],['#5AA877','#E7A3A0','#2F3E7A']].forEach((row,r)=>row.forEach((c,i)=>{const m=box(.13,.18,.012,c,-.15+i*.15,.36+r*.32,-.06,g);m.rotation.x=-.15}));
+  for(let r=0;r<2;r++)box(.48,.03,.1,PAL.woodDark,0,.26+r*.32,-.03,g);
+  g.position.set(x,0,z);g.rotation.y=ry;world.add(g)}
+function gameStack(x,y,z){const g=new THREE.Group();[['#C4503C',.22,.04],['#4F8AD8',.2,.035],['#E9BC4E',.18,.03]].reduce((h,[c,w,t],i)=>{const b=box(w,t,w*.7,c,0,h+t/2,0,g);b.rotation.y=i*.25;return h+t},0);
+  g.position.set(x,y,z);world.add(g)}
+function wifiSign(x,y,z,ry){amenSign('FREE WI-FI',.42,.14,'#2b1f17','#9FD6E6',x,y,z,ry,null,false)}
+function buildAmenities(T){AFX={};const U=S.up;
+  if(T===0){if(U.wifi)wifiSign(2.2,1.75,-2.69,Math.PI);if(U.mags)magRack(-2.0,-1.9,Math.PI);return}
+  if(T===1){if(U.wifi)wifiSign(.95,2.43,-2.66,Math.PI);if(U.mags)magRack(-2.45,-2.0,Math.PI);return}
+  const big=T>=3,W=big?12:9,zF=big?5.4:3.4,xL=-W/2,xR=W/2;
+  const tables=big?[[-3.6,.5],[3.4,.9],[-2.6,2.9],[2.4,3.3],[-4.4,4.2],[.2,4.4]]:[[-2.9,.6],[2.6,1.1],[-2.3,2.4]];
+  if(U.wifi)wifiSign(xR-1.7-1.05,1.75,zF-.02,Math.PI);
+  if(U.mags)magRack(xL+.35,1.75,Math.PI/2);
+  if(U.games)tables.forEach(([tx,tz],i)=>gameStack(tx+(i%2?.18:-.18),.775,tz-.12));
+  if(U.booth)photoBooth(xL+.62,zF-.85,0);
+  if(U.arcade)arcade(xR-.45,zF-.85,-Math.PI/2);
+  if(U.piano&&big)piano(-1.6,zF-.45,Math.PI);
+}
+function amenAnim(t){
+  if(AFX.flash){const busy=D&&D.custs.some(c=>c.state==='waiting'||c.state==='queue');const ph=(t%5);AFX.flash.visible=busy&&(ph<.08||(ph>.35&&ph<.43))}
+  if(AFX.screen){const a=AFX.screen;a.t+=.016;if(Math.floor(a.t*12)!==a.f){a.f=Math.floor(a.t*12);const c=a.tex.image,q=c.getContext('2d');q.fillStyle='#0b1030';q.fillRect(0,0,128,96);
+    for(let i=0;i<7;i++){q.fillStyle=['#7FE3FF','#F0C04F','#DC5A3F','#5AA877'][i%4];const x=(i*37+a.f*3)%128,y=10+((i*23+a.f*2)%70);q.fillRect(x,y,8,8)}
+    q.fillStyle='#F0C04F';q.fillRect(56+Math.sin(a.t*2)*40,84,16,6);a.tex.needsUpdate=true}}
+}
 function disposeTree(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.map&&x.map!==shaftTex&&x.map!==dotTex)x.map.dispose();x.dispose()})}})}
 function buildWorld(){
   if(!glOK)return;
@@ -1336,6 +1399,7 @@ function buildWorld(){
   if(T===0)buildHome();else if(T===1)buildKiosk();
   else if(T===2)buildCafe({W:9,zF:3.4,wall:PAL.wall,tables:[[-2.9,.6],[2.6,1.1],[-2.3,2.4]]});
   else buildCafe({W:12,zF:5.4,wall:PAL.wall,big:true,evening:T===4,tables:[[-3.6,.5],[3.4,.9],[-2.6,2.9],[2.4,3.3],[-4.4,4.2],[.2,4.4]]});
+  buildAmenities(T);
   const n0=world.children.length;const stnBefore=new Set(Object.keys(STN));
   buildStation(T);
   for(let i=n0;i<world.children.length;i++){const o=world.children[i];o.position.x*=-1}
@@ -1437,6 +1501,7 @@ function render3D(dt){
   clockT+=dt||.016;const t=clockT;
   look.cx+=(look.x-look.cx)*.05;look.cy+=(look.y-look.cy)*.05;
   fpsCamera(dt);
+  amenAnim(t);
   for(const s of sways){s.o.rotation.z=Math.sin(t*s.s+s.p)*s.a;s.o.rotation.x=Math.cos(t*s.s*.8+s.p)*s.a*.6}
   if(dust){const p=dust.geometry.attributes.position,a=p.array,mn=dust.userData.min,mx=dust.userData.max;for(let i=0;i<a.length;i+=3){a[i+1]+=Math.sin(t*.4+i)*.0006+.0004;a[i]+=Math.cos(t*.3+i*.7)*.0004;if(a[i+1]>mx.y)a[i+1]=mn.y}p.needsUpdate=true}
   const pf=G.pf,P=G.pitcher,h=G.hand;
@@ -1666,7 +1731,7 @@ function showSummary(){
 }
 function showOffice(){
   const T=TIERS[S.tier];
-  const tabs=[['expand','Expand'],['upgrades','Equipment'],['staff','Staff'],['supplies','Supplies'],...(S.tier>=4?[['branches','Branches']]:[]),['recipes','Recipes']];
+  const tabs=[['expand','Expand'],['upgrades','Equipment'],['fun','Entertainment'],['staff','Staff'],['supplies','Supplies'],...(S.tier>=4?[['branches','Branches']]:[]),['recipes','Recipes']];
   if(!tabs.find(t=>t[0]===officeTab))officeTab='expand';
   let body='';
   if(officeTab==='expand'){
@@ -1684,6 +1749,13 @@ function showOffice(){
     body+=`<div class="grid2">`+Object.entries(UPG).map(([k,U])=>{const cur=S.up[k],nx=U.lv[cur+1];
       return `<div class="box"><h4><span>${U.n}</span><span class="lv">${U.lv.map((_,i)=>`<i class="${i<=cur?'f':''}"></i>`).join('')}</span></h4><div class="sub">Now: ${U.lv[cur].n}</div>
       ${nx?`<div class="sub">Next: <b>${nx.n}</b>. ${nx.d}</div><div class="row">${nx.tier>S.tier?`<span class="pill no">Unlocks at ${TIERS[nx.tier].short}</span>`:`<button class="sbtn go" data-o="up:${k}" ${S.cash>=nx.cost*100?'':'disabled'}>Buy ${fmt0(nx.cost*100)}</button>`}</div>`:'<div class="row"><span class="pill ok">Maxed</span></div>'}</div>`}).join('')+`</div>`;
+  }
+  if(officeTab==='fun'){
+    const pm=Math.round((amenPat()-1)*100),rp=amenRep();
+    body+=`<div class="box" style="margin-bottom:10px"><h4>Keep the line happy</h4><div class="sub">Things for customers to do while they wait. Each one shows up in your shop and keeps people waiting longer before they give up.</div><div class="sub">Now: <b>${pm?'+'+pm+'% patience':'no bonus yet'}</b>${rp?` · <b>+${rp} rep a day</b>`:''}</div></div>`;
+    body+=`<div class="grid2">`+AMENK.map(k=>{const A=AMEN[k],own=!!S.up[k];
+      return `<div class="box"><h4><span>${A.n}</span>${own?'<span class="pill ok">Installed</span>':''}</h4><div class="sub">${A.d}</div>
+      ${own?'':`<div class="row">${A.tier>S.tier?`<span class="pill no">Unlocks at ${TIERS[A.tier].short}</span>`:`<button class="sbtn go" data-o="amen:${k}" ${S.cash>=A.cost*100?'':'disabled'}>Buy ${fmt0(A.cost*100)}</button>`}</div>`}</div>`}).join('')+`</div>`;
   }
   if(officeTab==='staff'){
     body+=`<div class="grid2">`+Object.entries(STAFF).map(([k,R])=>{const cap=T.caps[k],have=S.staff[k];
@@ -1744,6 +1816,7 @@ ov.addEventListener('click',e=>{
     case 'open':startDay();break;
     case 'tab':officeTab=a;showOffice();break;
     case 'expand':{const nx=TIERS[S.tier+1];if(nx&&S.cash>=nx.cost*100&&S.rep>=nx.rep){S.cash-=nx.cost*100;S.tier++;save();sfx.good();showOffice()}break}
+    case 'amen':{const A=AMEN[a];if(A&&!S.up[a]&&S.cash>=A.cost*100&&A.tier<=S.tier){S.cash-=A.cost*100;S.up[a]=1;save();sfx.cash();buildStage();showOffice()}break}
     case 'up':{const U=UPG[a],nx=U.lv[S.up[a]+1];if(nx&&S.cash>=nx.cost*100&&nx.tier<=S.tier){S.cash-=nx.cost*100;S.up[a]++;save();sfx.cash();showOffice()}break}
     case 'hire':{const R=STAFF[a];if(S.staff[a].length<T.caps[a]&&S.cash>=R.wage*2){S.cash-=R.wage*2;const used=new Set(Object.values(S.staff).flat().map(p=>p.name));S.staff[a].push({name:pick(NAMES.filter(n=>!used.has(n)))||pick(NAMES)});save();sfx.cash();showOffice()}break}
     case 'fire':{S.staff[a].splice(+c,1);save();showOffice();break}
@@ -1785,7 +1858,9 @@ function roomFor(T){
   const tables=big?[[-3.6,.5],[3.4,.9],[-2.6,2.9],[2.4,3.3],[-4.4,4.2],[.2,4.4]]:[[-2.9,.6],[2.6,1.1],[-2.3,2.4]];
   return{x0:xL+.35,x1:W/2-.4,z0:-5.35,z1:zF-.35,
     box:[[-1.95,1.95,-3.95,-2.5],[xL,xL+.85,-1.75,1.35]],
-    circ:tables.map(([x,z])=>[x,z,.62]).concat([[-2.2,-2.0,.25]])};
+    circ:tables.map(([x,z])=>[x,z,.62]).concat([[-2.2,-2.0,.25]],
+      S.up.booth?[[xL+.62,zF-.85,.6]]:[],S.up.arcade?[[W/2-.45,zF-.85,.45]]:[],S.up.mags?[[xL+.35,1.75,.3]]:[],
+      S.up.piano&&big?[[-2.1,zF-.45,.5],[-1.1,zF-.45,.5]]:[])};
 }
 function collide(p){const R=roomFor(S.tier);
   p.x=clamp(p.x,R.x0,R.x1);p.z=clamp(p.z,R.z0,R.z1);
@@ -1967,5 +2042,3 @@ requestAnimationFrame(frame);
 try{document.fonts&&document.fonts.load("600 30px Caveat").then(()=>drawChalk()).catch(()=>{})}catch(e){}
 })();
 </script>
-
-</html>
