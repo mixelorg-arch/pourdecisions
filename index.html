@@ -249,8 +249,45 @@ body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   .tampbar{width:150px;height:22px}
   .card button,.ov button{min-height:40px}
 }
+
+/* ---------- phones (landscape, short screens: iPhone SE … iPhone 16 Pro Max, Android) ---------- */
+html,body{height:100dvh}
+#app{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
+@media (max-height:520px) and (orientation:landscape){
+  #app{gap:3px;padding-top:max(3px,env(safe-area-inset-top,0px));padding-bottom:max(3px,env(safe-area-inset-bottom,0px));padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+  #top{flex-wrap:nowrap;gap:6px}
+  .logo{font-size:14px}.logo small{display:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;min-width:0;gap:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  .chips::-webkit-scrollbar{display:none}
+  .chip,button.chip{font-size:11px;padding:2px 7px;min-height:24px;gap:4px;flex:0 0 auto}
+  .chip .lbl,#top .chip .lbl{font-size:8.5px;letter-spacing:.6px}
+  .clock{min-width:0}.timebar{width:30px;height:5px}
+  #top .flexrow{flex-wrap:nowrap;gap:4px;flex:0 0 auto}
+  .tbtn,#top .tbtn{font-size:11px;padding:4px 8px;min-height:28px;border-radius:8px}
+  #rail{min-height:0;height:62px;padding:4px 6px 4px;gap:5px;border-top-width:3px;border-radius:8px;box-sizing:border-box}
+  .rail-empty{font-size:11px}
+  .tk{width:124px;padding:3px 6px 4px;font-size:10px;max-height:52px;overflow-y:auto;scrollbar-width:none}
+  .tk::before{display:none}
+  .tk h4{font-size:12px}
+  .tk .it{margin-top:2px;padding-top:2px}
+  .tk .rc,.tk .st{font-size:9px;line-height:1.15}
+  .tk .pb{height:3px;margin-top:3px}
+  #hint{min-height:0;font-size:11.5px;padding:2px 8px;border-radius:6px;white-space:nowrap;overflow:hidden}
+  #hintT{overflow:hidden;text-overflow:ellipsis}
+  #hint .tag{font-size:8.5px;padding:0 5px}
+  #wrap{border-radius:10px}
+  .ov{padding:6px max(8px,env(safe-area-inset-left,0px))}
+  .card{border-width:3px;border-radius:12px}
+  .card .hd{padding:8px 12px}.card .hd h2{font-size:19px}.card .hd p{font-size:11px}
+  .card .bd{padding:8px 12px 12px;font-size:13px}
+  .card button,.ov button{min-height:34px}
+}
+@media (max-height:380px) and (orientation:landscape){
+  #rail{height:50px}.tk{max-height:40px;width:112px}
+  .logo{display:none}
+}
 </style>
-<div id="rotate"><div class="ph"></div>Turn your iPad sideways to play.<small style="font-weight:700;font-size:14px;opacity:.75">The café is built for landscape. The game is paused.</small></div>
+<div id="rotate"><div class="ph"></div>Turn your device sideways to play.<small style="font-weight:700;font-size:14px;opacity:.75">The café is built for landscape. The game is paused.</small></div>
 <div id="app">
   <div id="top">
     <div class="logo">Pour Decisions<small id="tierName">Home Café</small></div>
@@ -1057,7 +1094,7 @@ const RB=(w,h,d,r=.012)=>new RoundedBoxGeometry(w,h,d,3,Math.max(.001,Math.min(r
 const CY=(rt,rb,h,s=20,open=false)=>new THREE.CylinderGeometry(rt,rb,h,s,1,open);
 const SP=(r,w=16,h=12)=>new THREE.SphereGeometry(r,w,h);
 let renderer=null,scene=null,camera=null,composer=null,bloom=null,grade=null,world=null,dyn=null,custG=null,sun=null,hemi=null,dust=null,glOK=false;
-let sways=[],pickables=[],STN={},ENV=null,VW=1,VH=1,uiScale=1;
+let sways=[],pickables=[],STN={},ENV=null,VW=1,VH=1,uiScale=1,pScale=1;
 const raycaster=new THREE.Raycaster();
 function mk(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||world).add(m);return m}
 const M=c=>typeof c==='string'?toon(c):c;
@@ -1101,7 +1138,7 @@ function dustIn(min,max,count){if(!dotTex)dotTex=canvasTex(32,32,(g)=>{const r=g
 function lighting(o){
   hemi=new THREE.HemisphereLight(o.sky||'#fff2dc',o.ground||'#8a6a55',o.hemi??1.0);world.add(hemi);world.add(new THREE.AmbientLight('#ffe7c7',o.amb??.25));
   sun=new THREE.DirectionalLight(o.sunCol||'#ffdcaa',o.sunInt??2.6);sun.position.copy(o.sunPos);sun.target.position.copy(o.sunTgt||V3(0,0,-2));world.add(sun,sun.target);
-  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const c=sun.shadow.camera;c.left=-9;c.right=9;c.top=9;c.bottom=-9;c.near=.5;c.far=40;sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=3;
+  sun.castShadow=true;sun.shadow.mapSize.set(PHONE?1024:2048,PHONE?1024:2048);const c=sun.shadow.camera;c.left=-9;c.right=9;c.top=9;c.bottom=-9;c.near=.5;c.far=40;sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=3;
   renderer.toneMappingExposure=o.exposure??1.0;bloom.strength=o.bloom??.32;grade.uniforms.uWarm.value.set(...(o.warm||[1.05,1.0,.93]));
 }
 
@@ -1499,7 +1536,7 @@ function messPos(m){if(m.kind==='trash')return V3(.9-clamp((m.x-170)/430,0,1)*1.
 
 /* ---------- per-frame 3D render ---------- */
 let hoverK=null,look={x:0,y:0,cx:0,cy:0},clockT=0;
-const COARSE=matchMedia('(pointer:coarse)').matches;let touchMode=COARSE||(navigator.maxTouchPoints>0&&!matchMedia('(hover:hover)').matches);
+const COARSE=matchMedia('(pointer:coarse)').matches,PHONE=COARSE&&Math.min(screen.width,screen.height)<560;let touchMode=COARSE||(navigator.maxTouchPoints>0&&!matchMedia('(hover:hover)').matches);
 const HAND_DOCK={x:.5,b:12};
 const CAM_POS=V3(0,1.76,-4.82),CAM_TGT=V3(0,1.06,-2.9);
 function cupKey3(c){return c?cupKey(c)+'|'+JSON.stringify(c.syr):'none'}
@@ -1555,7 +1592,7 @@ function renderOverlay(dt){
   ['brewB','steamB','modeB'].forEach(id=>$(id).classList.toggle('hint',!!(hn&&S.guide&&((hn.a==='brew'&&id==='brewB')||(hn.a==='steam'&&id==='steamB')||(hn.a==='mode'&&id==='modeB'))))) ;
   const gb=document.querySelector('#gpanel .grind');if(gb)gb.classList.toggle('hint',!!(hn&&S.guide&&hn.a==='grindBtn'));
   // machine + grinder panels
-  placeEl($('mpanel'),V3(.2,1.3,-3.31),0,0,uiScale*.9);placeEl($('gpanel'),V3(.82,1.5,-3.27),0,-6,uiScale*.85);
+  placeEl($('mpanel'),V3(.2,1.3,-3.31),0,0,pScale*.9);placeEl($('gpanel'),V3(.82,1.5,-3.27),0,-6,pScale*.85);
   const [z0,z1]=zone(),tt=G.brewing?G.brewing.t:0;
   setH('shotScr',`<div class="st1"><span>${G.brewing?'EXTRACTING':'SHOT TIMER'}</span><b>${tt.toFixed(1)}s</b></div><div class="bar"><i class="z" style="left:${z0/42*100}%;width:${(z1-z0)/42*100}%"></i><i class="n" style="left:${Math.min(tt,42)/42*100}%"></i></div>`);
   const bb=$('brewB');bb.textContent=G.brewing?'STOP':'BREW';bb.classList.toggle('on',!!G.brewing);$('modeB').textContent=G.mode==='silky'?'SILKY':'FOAMY';$('steamB').classList.toggle('on',!!G.steaming);
@@ -1572,7 +1609,7 @@ function renderOverlay(dt){
     const tag=c.state==='waiting'||c.state==='collect'?`#${c.num}`:(c.state==='ordering'&&S.staff.cashier.length&&!(G.pos&&G.pos.cid===c.id))?'Cashier ringing…':'';const tg=el.querySelector('.tg');if(tg._h!==tag){tg._h=tag;tg.textContent=tag;tg.style.display=tag?'':'none'}}
   ct.querySelectorAll('.ctag').forEach(el=>{if(!have.has(el.dataset.c))el.remove()});
   const fc=frontCust(),bub=$('bubble');
-  if(fc&&!S.staff.cashier.length&&Math.abs(fc.x-fc.tx)<4&&!G.pos){const m=custMeshes.get(fc.id);if(m){placeEl(bub,m.position.clone().add(V3(0,1.75,0)),130*uiScale,-10);const txt=orderLine(fc)+'<small>Tap the register to ring them up</small>';if(bub._h!==txt){bub._h=txt;bub.innerHTML=txt}}}else bub.style.display='none';
+  if(fc&&!S.staff.cashier.length&&Math.abs(fc.x-fc.tx)<4&&!G.pos){const m=custMeshes.get(fc.id);if(m){placeEl(bub,m.position.clone().add(V3(0,1.75,0)),130*pScale,-10,pScale<uiScale?pScale/uiScale*1.1:undefined);const txt=orderLine(fc)+'<small>Tap the register to ring them up</small>';if(bub._h!==txt){bub._h=txt;bub.innerHTML=txt}}}else bub.style.display='none';
   // floats
   setH('floats',D.floats.map((f,i)=>{if(!f.p3)f.p3=anchorFrom2D(f.x,f.y);const s=scr(f.p3);return s.vis?`<div class="fl3" style="transform:translate(${s.x.toFixed(0)}px,${(s.y-f.t*40).toFixed(0)}px) translate(-50%,-50%);color:${f.color};opacity:${(1-Math.max(0,f.t-1)/.6).toFixed(2)}">${f.text}</div>`:''}).join(''));
   // served
@@ -1594,11 +1631,11 @@ function heldName(){const h=G&&G.hand;if(!h)return'';
 function showServed(html){served3.push({html,t:0,dx:(Math.random()-.5)*60})}
 function pick3(ex,ey,tol){let h=pick3at(ex,ey);if(h&&h.act||!tol)return h;for(const rad of [12,22,34,46]){for(let i=0;i<10;i++){const a=i/10*Math.PI*2+rad*.07;h=pick3at(ex+Math.cos(a)*rad,ey+Math.sin(a)*rad);if(h&&h.act)return h}}return null}
 function pick3at(ex,ey){const r=$('gl').getBoundingClientRect();const v=new THREE.Vector2((ex-r.left)/r.width*2-1,-(ey-r.top)/r.height*2+1);raycaster.setFromCamera(v,camera);const list=pickables.slice();dyn.traverse(o=>{if(o.isMesh&&o.userData.act&&o.visible!==false&&o.parent&&o.parent.visible!==false)list.push(o)});const hits=raycaster.intersectObjects(list,false);for(const h of hits){let o=h.object,ok=true;while(o){if(o.visible===false){ok=false;break}o=o.parent}if(ok)return h.object.userData}return null}
-function resizeGL(){const w=$('wrap');VW=Math.max(1,w.clientWidth);VH=Math.max(1,w.clientHeight);uiScale=clamp(Math.min(VH/720,VW/1100),.62,1.2);if(!glOK)return;renderer.setSize(VW,VH,false);composer.setSize(VW,VH);camera.aspect=VW/VH;camera.fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(1.32/camera.aspect)),50,86);camera.updateProjectionMatrix()}
+function resizeGL(){const w=$('wrap');VW=Math.max(1,w.clientWidth);VH=Math.max(1,w.clientHeight);uiScale=clamp(Math.min(VH/720,VW/1100),PHONE||VH<420?.7:.62,1.2);pScale=VH<420?clamp(VH/420,.55,1)*uiScale:uiScale;if(!glOK)return;renderer.setSize(VW,VH,false);composer.setSize(VW,VH);camera.aspect=VW/VH;camera.fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(1.32/camera.aspect)),50,86);camera.updateProjectionMatrix()}
 function initGL(){
   try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'})}catch(e){return false}
   if(!renderer.getContext())return false;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,COARSE?1.5:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PHONE?((window.devicePixelRatio||1)>=3?2:1.6):COARSE?1.5:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(60,1,.03,90);world=new THREE.Group();dyn=new THREE.Group();custG=new THREE.Group();scene.add(world,dyn,custG);
   composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.32,.55,.86);composer.addPass(bloom);
   grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uWarm:{value:new THREE.Vector3(1.05,1.0,.93)},uVig:{value:.3}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;uniform vec3 uWarm;uniform float uVig;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb*=uWarm;float d=distance(vUv,vec2(.5));c.rgb*=1.-uVig*smoothstep(.38,.9,d);gl_FragColor=c;}'});
